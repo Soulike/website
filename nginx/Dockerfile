@@ -8,6 +8,7 @@ FROM nginx:stable-alpine AS base
 
 FROM base AS website-nginx
 WORKDIR /
+RUN rm -f /etc/nginx/conf.d/default.conf
 COPY ./nginx/configurations /etc/nginx
 
 FROM website-nginx AS website-nginx-test
