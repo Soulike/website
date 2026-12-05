@@ -1,10 +1,10 @@
 #!/bin/sh
 # Generate dummy certificates for nginx config validation.
-# Creates self-signed certs at paths referenced in security.conf.
+# Creates self-signed certs at paths referenced in snippets/tls.conf.
 
 set -eu
 
-CONF="/etc/nginx/security.conf"
+CONF="/etc/nginx/snippets/tls.conf"
 mkdir -p /ssl
 
 # Extract all unique file paths under /ssl from the config
