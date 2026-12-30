@@ -15,7 +15,7 @@
     "lint": "eslint ./src"
   },
   "devDependencies": {
-    "@types/jsdom": "^27.0.0",
+    "@types/jsdom": "^28.0.3",
     "@config/eslint": "workspace:^",
     "@config/typescript": "workspace:^",
     "typescript": "catalog:"
