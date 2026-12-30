@@ -29,6 +29,12 @@ If generation is interrupted or a write fails, rerun it and check the diff;
 run on the previously installed Node so files can be prepared before switching
 the local runtime; validation and application builds require the selected major.
 
+## Web test coverage
+
+`pnpm test` runs Web tests without coverage instrumentation. Run
+`pnpm test:coverage` to collect coverage for the Web apps, or
+`pnpm --filter admin-vite test:coverage` to collect it for one app.
+
 ## Dependency updates
 
 Use pnpm to install and update dependencies. The policy in

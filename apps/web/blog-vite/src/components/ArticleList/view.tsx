@@ -43,16 +43,19 @@ export function ArticleListView(props: Props) {
               classNames={{item: styles.listyItem}}
               itemRender={(article) => <ArticleListItem article={article} />}
             />
-            <Pagination
-              className={styles.pagination}
-              align={'end'}
-              current={currentPage}
-              pageSize={pageSize}
-              total={totalArticles}
-              showSizeChanger={false}
-              hideOnSinglePage={true}
-              onChange={onPageNumberChange}
-            />
+            {totalArticles > pageSize && (
+              <nav aria-label={'Pagination'} className={styles.pagination}>
+                <Pagination
+                  align={'end'}
+                  current={currentPage}
+                  pageSize={pageSize}
+                  total={totalArticles}
+                  showSizeChanger={false}
+                  hideOnSinglePage={true}
+                  onChange={onPageNumberChange}
+                />
+              </nav>
+            )}
           </>
         )}
       </Spin>

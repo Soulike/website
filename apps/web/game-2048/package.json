@@ -8,6 +8,7 @@
     "build": "pnpm --workspace-root node:runtime && tsc -b && vite build",
     "lint": "eslint ./src",
     "test": "vitest",
+    "test:coverage": "vitest run --coverage",
     "preview": "vite preview",
     "analyze": "vite-bundle-visualizer",
     "typecheck": "tsc -b"

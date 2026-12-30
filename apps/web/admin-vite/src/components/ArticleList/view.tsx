@@ -65,17 +65,20 @@ export function ArticleListView(props: Props) {
                 );
               }}
             />
-            <Pagination
-              className={styles.pagination}
-              align={'end'}
-              current={currentPage}
-              pageSize={pageSize}
-              total={totalArticles}
-              pageSizeOptions={['5', '10', '15', '20']}
-              showSizeChanger={true}
-              hideOnSinglePage={true}
-              onChange={onPaginationChange}
-            />
+            {totalArticles > pageSize && (
+              <nav aria-label={'Pagination'} className={styles.pagination}>
+                <Pagination
+                  align={'end'}
+                  current={currentPage}
+                  pageSize={pageSize}
+                  total={totalArticles}
+                  pageSizeOptions={['5', '10', '15', '20']}
+                  showSizeChanger={true}
+                  hideOnSinglePage={true}
+                  onChange={onPaginationChange}
+                />
+              </nav>
+            )}
           </>
         )}
       </Skeleton>

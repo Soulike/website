@@ -1,7 +1,5 @@
-import {DeleteOutlined, EditOutlined} from '@ant-design/icons';
 import {type Category} from '@schema/blog';
 import {
-  Button,
   type ButtonProps,
   Empty,
   type InputProps,
@@ -9,17 +7,14 @@ import {
   type ModalProps,
   Pagination,
   type PaginationProps,
-  Popconfirm,
   type PopconfirmProps,
-  Space,
   Spin,
-  Tag,
   type TagProps,
   theme,
-  Tooltip,
 } from 'antd';
 
 import {ArticleListModal} from './components/ArticleListModal';
+import {CategoryListItem} from './components/CategoryListItem';
 import {ModifyModal} from './components/ModifyModal';
 import Style from './styles.module.css';
 
@@ -105,65 +100,36 @@ export function ManageView(props: Props) {
                 root: borderedStyle,
                 item: {paddingInline: token.paddingLG},
               }}
-              itemRender={({id, name}) => {
+              itemRender={(category) => {
                 return (
-                  <div className={Style.categoryItem}>
-                    <div className={Style.categoryMeta}>
-                      <Tag color={'blue'} className={Style.categoryTag}>
-                        {name}
-                      </Tag>
-                    </div>
-                    <div className={Style.categoryActions}>
-                      <Spin size={'small'} spinning={loading}>
-                        <Tag
-                          onClick={onArticleAmountTagClick(id)}
-                          className={Style.articleAmountTag}
-                        >
-                          文章：
-                          {categoryToArticleNumberMap?.get(id) ?? 0}
-                        </Tag>
-                      </Spin>
-                      <Space.Compact size={'small'}>
-                        <Tooltip title={'Modify category'}>
-                          <Button
-                            type={'primary'}
-                            ghost={true}
-                            onClick={onModifyButtonClick(id)}
-                          >
-                            <EditOutlined />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip title={'Delete category'}>
-                          <Popconfirm
-                            title={`Confirm deleting "${name}"?`}
-                            onConfirm={onDeleteCategoryConfirm}
-                          >
-                            <Button
-                              danger={true}
-                              ghost={true}
-                              onClick={onDeleteCategoryButtonClick(id)}
-                            >
-                              <DeleteOutlined />
-                            </Button>
-                          </Popconfirm>
-                        </Tooltip>
-                      </Space.Compact>
-                    </div>
-                  </div>
+                  <CategoryListItem
+                    category={category}
+                    articleAmount={
+                      categoryToArticleNumberMap?.get(category.id) ?? 0
+                    }
+                    loading={loading}
+                    onArticleAmountTagClick={onArticleAmountTagClick}
+                    onModifyButtonClick={onModifyButtonClick}
+                    onDeleteCategoryButtonClick={onDeleteCategoryButtonClick}
+                    onDeleteCategoryConfirm={onDeleteCategoryConfirm}
+                  />
                 );
               }}
             />
-            <Pagination
-              className={Style.pagination}
-              align={'end'}
-              current={currentPage}
-              pageSize={pageSize}
-              total={categories.length}
-              pageSizeOptions={['5', '10', '15', '20']}
-              showSizeChanger={true}
-              hideOnSinglePage={true}
-              onChange={onPaginationChange}
-            />
+            {categories.length > pageSize && (
+              <nav aria-label={'Pagination'} className={Style.pagination}>
+                <Pagination
+                  align={'end'}
+                  current={currentPage}
+                  pageSize={pageSize}
+                  total={categories.length}
+                  pageSizeOptions={['5', '10', '15', '20']}
+                  showSizeChanger={true}
+                  hideOnSinglePage={true}
+                  onChange={onPaginationChange}
+                />
+              </nav>
+            )}
           </>
         )}
       </Spin>
