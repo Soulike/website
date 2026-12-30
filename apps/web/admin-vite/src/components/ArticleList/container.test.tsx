@@ -1,5 +1,5 @@
 import {type Article} from '@schema/blog';
-import {act, cleanup, render, screen} from '@testing-library/react';
+import {act, cleanup, render, screen, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {ConfigProvider} from 'antd';
 import enUS from 'antd/locale/en_US.js';
@@ -144,39 +144,58 @@ describe('Admin ArticleList pagination', () => {
     vi.restoreAllMocks();
   });
 
-  it('slices pages and updates page size via Pagination', async () => {
+  it('slices pages via Pagination', async () => {
     const user = userEvent.setup();
     render(
       <ConfigProvider locale={enUS}>
         <ArticleList />
       </ConfigProvider>,
     );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page1 = pagination.getByRole('button', {name: 'Page 1'});
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
 
-    expect(await screen.findByText('Article 1')).toBeTruthy();
+    expect(screen.getByText('Article 1')).toBeTruthy();
     expect(screen.getByText('Article 10')).toBeTruthy();
     expect(screen.queryByText('Article 11')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 1'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page1.getAttribute('aria-current')).toBe('page');
 
-    await user.click(screen.getByRole('button', {name: 'Page 2'}));
+    await user.click(page2);
 
     expect(screen.getByText('Article 11')).toBeTruthy();
     expect(screen.queryByText('Article 1')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+  });
 
-    await user.click(screen.getByRole('combobox', {name: 'Page Size'}));
+  it('updates page size via Pagination', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfigProvider locale={enUS}>
+        <ArticleList />
+      </ConfigProvider>,
+    );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
+    const pageSize = pagination.getByRole('combobox', {name: 'Page Size'});
+
+    expect(screen.getByText('Article 10')).toBeTruthy();
+    await user.click(page2);
+    expect(screen.getByText('Article 11')).toBeTruthy();
+    expect(page2.getAttribute('aria-current')).toBe('page');
+
+    await user.click(pageSize);
     await user.click(screen.getByText('5 / page'));
 
     expect(screen.getByText('Article 6')).toBeTruthy();
     expect(screen.getByText('Article 10')).toBeTruthy();
     expect(screen.queryByText('Article 5')).toBeNull();
     expect(screen.queryByText('Article 11')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+    expect(pagination.getByRole('button', {name: 'Page 3'})).toBeTruthy();
   });
 
   it('clamps the active page and slice when deleting the sole item on the last page', async () => {
@@ -187,23 +206,25 @@ describe('Admin ArticleList pagination', () => {
         <ArticleList />
       </ConfigProvider>,
     );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
+    const page3 = pagination.getByRole('button', {name: 'Page 3'});
 
-    expect(await screen.findByText('Article 1')).toBeTruthy();
-    await user.click(screen.getByRole('button', {name: 'Page 3'}));
+    expect(screen.getByText('Article 1')).toBeTruthy();
+    await user.click(page3);
 
     expect(screen.getByText('Article 21')).toBeTruthy();
-    expect(
-      screen.getByRole('button', {name: 'Page 3'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page3.getAttribute('aria-current')).toBe('page');
 
     await user.click(screen.getByRole('button', {name: 'Delete Article 21'}));
 
     expect(screen.getByText('Article 11')).toBeTruthy();
     expect(screen.getByText('Article 20')).toBeTruthy();
     expect(screen.queryByText('Article 21')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+    expect(pagination.queryByRole('button', {name: 'Page 3'})).toBeNull();
   });
 
   it('retains both removals when two overlapping deletions capture the initial callback and settle sequentially', async () => {
@@ -214,7 +235,7 @@ describe('Admin ArticleList pagination', () => {
       </ConfigProvider>,
     );
 
-    expect(await screen.findByText('Article 1')).toBeTruthy();
+    expect(screen.getByText('Article 1')).toBeTruthy();
     expect(screen.getByText('Article 2')).toBeTruthy();
 
     await user.click(
