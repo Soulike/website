@@ -1,9 +1,11 @@
 import {type Category} from '@schema/blog';
-import {cleanup, render, screen, waitFor} from '@testing-library/react';
+import {cleanup, render, screen, waitFor, within} from '@testing-library/react';
 import {userEvent} from '@testing-library/user-event';
 import {ConfigProvider} from 'antd';
 import enUS from 'antd/locale/en_US.js';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import {type CategoryListItemProps} from './components/CategoryListItem';
 
 const categoryModelMocks = vi.hoisted(() => ({
   getArticleAmountById: vi.fn<(id: number) => Promise<number>>(),
@@ -37,6 +39,24 @@ function MockEmptyComponent() {
   return null;
 }
 
+function MockCategoryListItem({
+  category,
+  onDeleteCategoryButtonClick,
+  onDeleteCategoryConfirm,
+}: CategoryListItemProps) {
+  return (
+    <div>
+      <span>{category.name}</span>
+      <button type='button' onClick={onDeleteCategoryButtonClick(category.id)}>
+        Delete Category {category.id}
+      </button>
+      <button type='button' onClick={onDeleteCategoryConfirm}>
+        Confirm Delete Category {category.id}
+      </button>
+    </div>
+  );
+}
+
 vi.mock('@module/model/admin', () => ({
   BlogModels: {
     CategoryModel: class {
@@ -58,6 +78,10 @@ vi.mock('@module/model/react/admin', () => ({
 
 vi.mock('./components/ArticleListModal', () => ({
   ArticleListModal: MockEmptyComponent,
+}));
+
+vi.mock('./components/CategoryListItem', () => ({
+  CategoryListItem: MockCategoryListItem,
 }));
 
 vi.mock('./components/ModifyModal', () => ({
@@ -144,39 +168,58 @@ describe('Category Manage Listy pagination', () => {
     vi.restoreAllMocks();
   });
 
-  it('slices pages and updates page size via Pagination', async () => {
+  it('slices pages via Pagination', async () => {
     const user = userEvent.setup();
     render(
       <ConfigProvider locale={enUS}>
         <Manage />
       </ConfigProvider>,
     );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page1 = pagination.getByRole('button', {name: 'Page 1'});
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
 
-    expect(await screen.findByText('Category 1')).toBeTruthy();
+    expect(screen.getByText('Category 1')).toBeTruthy();
     expect(screen.getByText('Category 10')).toBeTruthy();
     expect(screen.queryByText('Category 11')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 1'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page1.getAttribute('aria-current')).toBe('page');
 
-    await user.click(screen.getByRole('button', {name: 'Page 2'}));
+    await user.click(page2);
 
     expect(screen.getByText('Category 11')).toBeTruthy();
     expect(screen.queryByText('Category 1')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+  });
 
-    await user.click(screen.getByRole('combobox', {name: 'Page Size'}));
+  it('updates page size via Pagination', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfigProvider locale={enUS}>
+        <Manage />
+      </ConfigProvider>,
+    );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
+    const pageSize = pagination.getByRole('combobox', {name: 'Page Size'});
+
+    expect(screen.getByText('Category 10')).toBeTruthy();
+    await user.click(page2);
+    expect(screen.getByText('Category 11')).toBeTruthy();
+    expect(page2.getAttribute('aria-current')).toBe('page');
+
+    await user.click(pageSize);
     await user.click(screen.getByText('5 / page'));
 
     expect(screen.getByText('Category 6')).toBeTruthy();
     expect(screen.getByText('Category 10')).toBeTruthy();
     expect(screen.queryByText('Category 5')).toBeNull();
     expect(screen.queryByText('Category 11')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+    expect(pagination.getByRole('button', {name: 'Page 3'})).toBeTruthy();
   });
 
   it('clamps the active page and slice when deleting the sole category on the last page', async () => {
@@ -190,17 +233,22 @@ describe('Category Manage Listy pagination', () => {
         <Manage />
       </ConfigProvider>,
     );
+    const pagination = within(
+      screen.getByRole('navigation', {name: 'Pagination'}),
+    );
+    const page2 = pagination.getByRole('button', {name: 'Page 2'});
+    const page3 = pagination.getByRole('button', {name: 'Page 3'});
 
-    expect(await screen.findByText('Category 1')).toBeTruthy();
-    await user.click(screen.getByRole('button', {name: 'Page 3'}));
+    expect(screen.getByText('Category 1')).toBeTruthy();
+    await user.click(page3);
 
     expect(screen.getByText('Category 21')).toBeTruthy();
-    expect(
-      screen.getByRole('button', {name: 'Page 3'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page3.getAttribute('aria-current')).toBe('page');
 
-    await user.click(screen.getByRole('button', {name: 'delete'}));
-    await user.click(screen.getByRole('button', {name: 'OK'}));
+    await user.click(screen.getByRole('button', {name: 'Delete Category 21'}));
+    await user.click(
+      screen.getByRole('button', {name: 'Confirm Delete Category 21'}),
+    );
 
     await waitFor(() => {
       expect(categoryModelMocks.deleteById).toHaveBeenCalledWith(21);
@@ -208,8 +256,7 @@ describe('Category Manage Listy pagination', () => {
     expect(await screen.findByText('Category 11')).toBeTruthy();
     expect(screen.getByText('Category 20')).toBeTruthy();
     expect(screen.queryByText('Category 21')).toBeNull();
-    expect(
-      screen.getByRole('button', {name: 'Page 2'}).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(page2.getAttribute('aria-current')).toBe('page');
+    expect(pagination.queryByRole('button', {name: 'Page 3'})).toBeNull();
   });
 });

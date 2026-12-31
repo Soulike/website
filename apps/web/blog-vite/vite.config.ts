@@ -29,9 +29,6 @@ const vitestConfig = defineTestConfig({
   test: {
     environment: 'jsdom',
     execArgv: ['--no-experimental-webstorage'],
-    coverage: {
-      enabled: true,
-    },
   },
 });
 
